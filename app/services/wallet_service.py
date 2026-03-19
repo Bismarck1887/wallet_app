@@ -1,23 +1,46 @@
+from uuid import UUID
+
 from fastapi import HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
 
-wallets = {}
+from app.repositories.wallet_repository import WalletRepository
+from app.schemas.wallets import OperationType
 
 
-def process_wallet_operation(wallet_id: str, operation_type: str, amount: int):
+class WalletService:
+    def __init__(self, session: AsyncSession):
+        self.session = session
+        self.repository = WalletRepository(session)
 
-    if wallet_id not in wallets:
-        wallets[wallet_id]=0
+    async def process_operation(
+        self,
+        wallet_uuid: UUID,
+        operation_type: OperationType,
+        amount: int,
+    ) -> str:
+        async with self.session.begin():
+            wallet = await self.repository.get_wallet_for_update(wallet_uuid)
 
-    if operation_type == "DEPOSIT":
-        wallets[wallet_id]+=amount
+            if wallet is None:
+                wallet = await self.repository.create_wallet(wallet_uuid)
 
-    elif operation_type =="WITHDRAW":
-        if wallets[wallet_id]<amount:
-            raise HTTPException(status_code=400, detail = "Недостаточно средств")
-        wallets[wallet_id]-=amount
-    
+            if operation_type == OperationType.DEPOSIT:
+                wallet.balance += amount
+                return "Кошелек пополнен"
 
-def get_wallet_balance(wallet_id:str):
-    if wallet_id not in wallets:
-        raise HTTPException(status_code=404, detail = "Такого кошелька ет в базе")
-    return wallets[wallet_id]
+            if operation_type == OperationType.WITHDRAW:
+                if wallet.balance < amount:
+                    raise HTTPException(status_code=400, detail="Insufficient funds")
+
+                wallet.balance -= amount
+                return "Средства списаны"
+
+        raise HTTPException(status_code=400, detail="Invalid operation")
+
+    async def get_balance(self, wallet_uuid: UUID) -> int:
+        wallet = await self.repository.get_wallet(wallet_uuid)
+
+        if wallet is None:
+            raise HTTPException(status_code=404, detail="Wallet not found")
+
+        return wallet.balance

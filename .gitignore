@@ -1,4 +1,4 @@
-# Python
+
 __pycache__/
 *.py[cod]
 *$py.class
@@ -8,27 +8,27 @@ env/
 venv/
 *.egg-info/
 
-# Conda
+
 .conda/
 
-# Environment
+
 .env
 .env.local
 
-# Database
+
 *.db
 *.sqlite3
 
-# IDE
+
 .vscode/
 .idea/
 
-# Alembic
+
 alembic/versions/*.pyc
 
-# Docker
+
 *.log
 
-# OS
+
 .DS_Store
 Thumbs.db
