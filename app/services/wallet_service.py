@@ -19,10 +19,11 @@ class WalletService:
         amount: int,
     ) -> str:
         async with self.session.begin():
+            await self.repository.ensure_wallet_exists(wallet_uuid)
             wallet = await self.repository.get_wallet_for_update(wallet_uuid)
 
             if wallet is None:
-                wallet = await self.repository.create_wallet(wallet_uuid)
+                raise HTTPException(status_code=404, detail="Wallet not found")
 
             if operation_type == OperationType.DEPOSIT:
                 wallet.balance += amount

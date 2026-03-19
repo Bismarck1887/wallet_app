@@ -1,7 +1,7 @@
 from enum import Enum
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class OperationType(str, Enum):
@@ -11,13 +11,13 @@ class OperationType(str, Enum):
 
 class WalletOperation(BaseModel):
     operation_type: OperationType
-    amount: int
+    amount: int = Field(..., gt=0)
+
+
+class WalletOperationResponse(BaseModel):
+    message: str
 
 
 class WalletBalanceResponse(BaseModel):
     wallet_uuid: UUID
     balance: int
-
-
-class WalletOperationResponse(BaseModel):
-    message: str

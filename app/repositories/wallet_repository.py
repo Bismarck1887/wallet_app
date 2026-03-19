@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.wallet import Wallet
@@ -24,8 +25,7 @@ class WalletRepository:
         )
         return result.scalar_one_or_none()
 
-    async def create_wallet(self, wallet_uuid: UUID) -> Wallet:
-        wallet = Wallet(uuid=wallet_uuid, balance=0)
-        self.session.add(wallet)
-        await self.session.flush()
-        return wallet
+    async def ensure_wallet_exists(self, wallet_uuid: UUID) -> None:
+        stmt = insert(Wallet).values(uuid=wallet_uuid, balance=0)
+        stmt = stmt.on_conflict_do_nothing(index_elements=[Wallet.uuid])
+        await self.session.execute(stmt)
